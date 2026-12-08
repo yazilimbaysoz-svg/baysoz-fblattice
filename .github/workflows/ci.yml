@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gates:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86
+        with:
+          python-version: "3.13"
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install package (editable)
+        run: uv pip install -e .
+
+      - name: Install test tooling
+        run: uv pip install pytest
+
+      - name: Run test suite
+        run: uv run pytest -q
+
+      - name: Lint (ruff E,F,W,S,B)
+        run: uv run ruff check --select E,F,W,S,B .
+
+      - name: Security scan (semgrep)
+        run: uv run --with semgrep semgrep --config p/default --error .
+
+      - name: Clean reference pipeline passes
+        run: uv run fblattice check examples/fluent-bit.conf --fail-on warning
+
+      - name: Adversarial fixture is detected
+        run: |
+          uv run fblattice check examples/adversarial.conf --format sarif \
+            --output fblattice.sarif --fail-on error && exit 1 || true
+          test -s fblattice.sarif

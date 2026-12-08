@@ -1,0 +1,9 @@
+# Adversarial fixtures and test data intentionally contain insecure patterns
+# (literal credentials, disabled TLS) and are excluded from generic scans.
+tests/
+examples/
+docs/
+.venv/
+build/
+dist/
+*.egg-info/
